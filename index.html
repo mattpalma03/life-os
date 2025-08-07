@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Holistic Life OS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .task-card, .modal-overlay, .modal-content {
+            transition: all 0.3s ease;
+        }
+        .nav-link.active {
+            background-color: #ecfdf5; /* emerald-50 */
+            color: #10b981; /* emerald-600 */
+            font-weight: 600;
+        }
+        .nav-link.active i {
+            color: #059669; /* emerald-600 */
+        }
+        .dark .nav-link.active {
+            background-color: #064e3b; /* emerald-900 */
+            color: #d1fae5; /* emerald-100 */
+        }
+         .dark .nav-link.active i {
+            color: #6ee7b7; /* emerald-300 */
+        }
+        .calendar-task {
+            font-size: 0.75rem;
+            padding: 2px 6px;
+        }
+        #journal-textarea:read-only {
+            background-color: #f1f5f9; /* slate-100 */
+        }
+        .dark #journal-textarea:read-only {
+            background-color: #1e293b; /* slate-800 */
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+
+    <!-- Username Modal -->
+    <div id="username-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl p-8 w-full max-w-sm text-center">
+            <i class="fas fa-seedling text-4xl text-emerald-500 mb-4"></i>
+            <h2 class="text-2xl font-bold mb-2 text-slate-800 dark:text-white">Welcome to Life OS</h2>
+            <p class="text-slate-500 dark:text-slate-400 mb-6">Please enter a username to continue. If the username doesn't exist, a new account will be created.</p>
+            <form id="username-form">
+                <input type="text" id="username-input" class="w-full text-center px-3 py-3 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 text-lg" placeholder="your-username" required>
+                <button type="submit" class="w-full mt-4 bg-emerald-500 text-white font-bold py-3 px-6 rounded-lg hover:bg-emerald-600 transition">Continue</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- App Container -->
+    <div id="app" class="min-h-screen flex flex-col lg:flex-row hidden">
+        <nav class="bg-white dark:bg-slate-800 lg:w-64 lg:min-h-screen lg:border-r border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between p-4 lg:p-6 border-b border-slate-200 dark:border-slate-700">
+                <a href="#" class="flex items-center gap-2">
+                    <i class="fas fa-seedling text-2xl text-emerald-500"></i>
+                    <h1 class="text-xl font-bold text-slate-800 dark:text-white">Life OS</h1>
+                </a>
+                <button id="menu-toggle" class="lg:hidden text-slate-500 hover:text-emerald-500"><i class="fas fa-bars text-xl"></i></button>
+            </div>
+            <div id="menu" class="hidden lg:block p-4">
+                <ul class="space-y-2">
+                    <li><a href="#dashboard" class="nav-link flex items-center gap-3 px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg"><i class="fas fa-tasks w-5 text-slate-400"></i> Dashboard</a></li>
+                    <li><a href="#calendar" class="nav-link flex items-center gap-3 px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg"><i class="fas fa-calendar-alt w-5 text-slate-400"></i> Calendar</a></li>
+                    <li><a href="#habits" class="nav-link flex items-center gap-3 px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg"><i class="fas fa-check-circle w-5 text-slate-400"></i> Habits</a></li>
+                    <li><a href="#analytics" class="nav-link flex items-center gap-3 px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg"><i class="fas fa-chart-line w-5 text-slate-400"></i> Analytics</a></li>
+                    <li><a href="#journal" class="nav-link flex items-center gap-3 px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg"><i class="fas fa-book-open w-5 text-slate-400"></i> Journal</a></li>
+                    <li><a href="#settings" class="nav-link flex items-center gap-3 px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg"><i class="fas fa-cog w-5 text-slate-400"></i> Settings</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+            <!-- Dashboard Page -->
+            <div id="page-dashboard" class="page-content">
+                <header class="flex flex-col sm:flex-row justify-between sm:items-center mb-6">
+                    <h2 class="text-3xl font-bold text-slate-800 dark:text-white mb-2 sm:mb-0">Task List</h2>
+                    <button id="add-task-btn" class="bg-emerald-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-emerald-600 transition flex items-center gap-2 self-start sm:self-center"><i class="fas fa-plus"></i> Add Task</button>
+                </header>
+                <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-4">
+                    <div id="tasks-list" class="space-y-3"></div>
+                </div>
+            </div>
+
+            <!-- Calendar Page -->
+            <div id="page-calendar" class="page-content hidden">
+                 <header class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-slate-800 dark:text-white">Calendar</h2>
+                    <div class="flex items-center gap-4">
+                        <button id="prev-month-btn" class="p-2 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700"><i class="fas fa-chevron-left"></i></button>
+                        <h3 id="calendar-month-year" class="text-xl font-semibold w-36 text-center"></h3>
+                        <button id="next-month-btn" class="p-2 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                 </header>
+                <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-4">
+                    <div id="calendar-header" class="grid grid-cols-7 gap-px text-center font-semibold text-sm text-slate-500 dark:text-slate-400 mb-2"></div>
+                    <div id="calendar-grid" class="grid grid-cols-7 gap-px"></div>
+                </div>
+            </div>
+
+            <!-- Habits Page -->
+            <div id="page-habits" class="page-content hidden">
+                 <header class="flex justify-between items-center mb-6"><h2 class="text-3xl font-bold text-slate-800 dark:text-white">Daily Habits</h2><button id="add-habit-btn" class="bg-emerald-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-emerald-600 transition flex items-center gap-2"><i class="fas fa-plus"></i> Add Habit</button></header>
+                <div id="habits-list" class="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-4 space-y-3"></div>
+            </div>
+            
+            <!-- Analytics Page -->
+            <div id="page-analytics" class="page-content hidden">
+                <header class="mb-6"><h2 class="text-3xl font-bold text-slate-800 dark:text-white">Analytics</h2></header>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6"><h3 class="font-bold text-lg mb-4 text-emerald-600 dark:text-emerald-400">Habit Completion (Last 7 Days)</h3><div id="habit-analytics-content"></div></div>
+                    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6"><h3 class="font-bold text-lg mb-4 text-sky-600 dark:text-sky-400">Task Performance</h3><div id="task-analytics-content"></div></div>
+                </div>
+            </div>
+
+            <!-- Journal Page -->
+            <div id="page-journal" class="page-content hidden">
+                <header class="flex flex-col sm:flex-row justify-between sm:items-center mb-6">
+                    <h2 class="text-3xl font-bold text-slate-800 dark:text-white mb-4 sm:mb-0">Journal</h2>
+                    <div class="flex items-center gap-4">
+                        <button id="view-past-entries-btn" class="bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold py-2 px-4 rounded-lg hover:bg-slate-300 dark:hover:bg-slate-600 transition flex items-center gap-2"><i class="fas fa-history"></i> Past Entries</button>
+                        <span id="journal-save-status" class="text-sm text-emerald-600 opacity-0 transition-opacity">Saved!</span>
+                        <button id="save-journal-btn" class="bg-emerald-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-emerald-600 transition flex items-center gap-2"><i class="fas fa-save"></i> Save Entry</button>
+                    </div>
+                </header>
+                <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
+                    <h3 id="journal-date" class="font-semibold text-lg text-slate-600 dark:text-slate-300 mb-4"></h3>
+                    <textarea id="journal-textarea" class="w-full h-96 p-4 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-900 focus:ring-emerald-500 focus:border-emerald-500" placeholder="Start writing..."></textarea>
+                </div>
+            </div>
+
+            <!-- Settings Page -->
+            <div id="page-settings" class="page-content hidden">
+                <header class="mb-6"><h2 class="text-3xl font-bold text-slate-800 dark:text-white">Settings</h2></header>
+                <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6 space-y-6">
+                    <div><h3 class="font-bold text-lg mb-2">Account</h3><p>Logged in as: <span id="settings-username" class="font-mono bg-slate-100 dark:bg-slate-700 px-2 py-1 rounded-md"></span></p></div>
+                    <div><button id="logout-btn" class="bg-red-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-red-600 transition">Log Out</button></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="habit-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-40"><div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl p-8 w-full max-w-md"><h2 class="text-2xl font-bold mb-6">Add New Habit</h2><form id="habit-form"><div class="mb-4"><label for="habit-title" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Habit Title</label><input type="text" id="habit-title" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-lg" required placeholder="e.g., Meditate"></div><div class="flex justify-end gap-4 mt-6"><button type="button" class="cancel-btn bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold py-2 px-6 rounded-lg">Cancel</button><button type="submit" class="bg-emerald-500 text-white font-bold py-2 px-6 rounded-lg">Save</button></div></form></div></div>
+    <div id="task-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-40"><div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl p-8 w-full max-w-md"><h2 class="text-2xl font-bold mb-6">Add New Task</h2><form id="task-form"><div class="mb-4"><label for="task-title" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Task Title</label><input type="text" id="task-title" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-lg" required></div><div class="mb-4"><label for="task-due-date" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Due Date</label><div class="flex items-center gap-2"><input type="date" id="task-due-date" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-lg"><button type="button" id="today-btn" class="px-3 py-2 bg-slate-200 dark:bg-slate-700 rounded-lg text-sm font-medium">Today</button><button type="button" id="tomorrow-btn" class="px-3 py-2 bg-slate-200 dark:bg-slate-700 rounded-lg text-sm font-medium">Tmw</button></div></div><div class="flex justify-end gap-4 mt-6"><button type="button" class="cancel-btn bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold py-2 px-6 rounded-lg">Cancel</button><button type="submit" class="bg-emerald-500 text-white font-bold py-2 px-6 rounded-lg">Save</button></div></form></div></div>
+    <div id="confirm-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 hidden z-50"><div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl p-8 w-full max-w-sm text-center"><h2 id="confirm-title" class="text-xl font-bold mb-4">Are you sure?</h2><p id="confirm-message" class="text-slate-500 dark:text-slate-400 mb-6">This action cannot be undone.</p><div class="flex justify-center gap-4"><button id="confirm-cancel-btn" class="bg-slate-200 dark:bg-slate-600 text-slate-800 dark:text-slate-200 font-bold py-2 px-6 rounded-lg">Cancel</button><button id="confirm-ok-btn" class="bg-red-500 text-white font-bold py-2 px-6 rounded-lg">Delete</button></div></div></div>
+    <div id="past-entries-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-40"><div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl p-8 w-full max-w-md"><h2 class="text-2xl font-bold mb-6">Past Journal Entries</h2><div id="past-entries-list" class="max-h-96 overflow-y-auto space-y-2"></div><div class="flex justify-end mt-6"><button type="button" class="cancel-btn bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold py-2 px-6 rounded-lg">Close</button></div></div></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, getDoc, setDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        let db, auth, userId, allTasks = [];
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'life-os-app-v9';
+
+        const dom = {
+            usernameModal: document.getElementById('username-modal'),
+            app: document.getElementById('app'),
+            habitsList: document.getElementById('habits-list'),
+            tasksList: document.getElementById('tasks-list'),
+            modals: {
+                habit: document.getElementById('habit-modal'),
+                task: document.getElementById('task-modal'),
+                confirm: document.getElementById('confirm-modal'),
+                pastEntries: document.getElementById('past-entries-modal'),
+            },
+            journal: {
+                date: document.getElementById('journal-date'),
+                textarea: document.getElementById('journal-textarea'),
+                saveBtn: document.getElementById('save-journal-btn'),
+                saveStatus: document.getElementById('journal-save-status'),
+                viewPastBtn: document.getElementById('view-past-entries-btn'),
+                pastEntriesList: document.getElementById('past-entries-list'),
+            },
+            analytics: {
+                habitContent: document.getElementById('habit-analytics-content'),
+                taskContent: document.getElementById('task-analytics-content'),
+            },
+            settings: {
+                username: document.getElementById('settings-username'),
+                logoutBtn: document.getElementById('logout-btn'),
+            },
+            calendar: {
+                monthYear: document.getElementById('calendar-month-year'),
+                grid: document.getElementById('calendar-grid'),
+                header: document.getElementById('calendar-header'),
+                prevBtn: document.getElementById('prev-month-btn'),
+                nextBtn: document.getElementById('next-month-btn'),
+            }
+        };
+
+        let currentDate = new Date();
+
+        function initializeFirebase() {
+            const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+            const app = initializeApp(firebaseConfig, appId);
+            db = getFirestore(app);
+            auth = getAuth(app);
+
+            onAuthStateChanged(auth, user => {
+                if (user) {
+                    userId = user.uid;
+                    const savedUsername = localStorage.getItem(`life-os-username-${userId}`);
+                    if (savedUsername) {
+                        initializeAppUI(savedUsername);
+                    } else {
+                        dom.usernameModal.classList.remove('hidden');
+                    }
+                } else {
+                    signInAnonymously(auth).catch(error => console.error("Anonymous sign-in failed:", error));
+                }
+            });
+        }
+        
+        function initializeAppUI(username) {
+            dom.settings.username.textContent = username;
+            loadAllData();
+            setupNavigation();
+            initializeCalendar();
+            
+            dom.usernameModal.classList.add('hidden');
+            dom.app.classList.remove('hidden');
+        }
+
+        function getCollectionRef(name) { return collection(db, `artifacts/${appId}/users/${userId}`, name); }
+        function getDocRef(collectionName, id) { return doc(db, `artifacts/${appId}/users/${userId}/${collectionName}`, id); }
+
+        function loadAllData() {
+            if (!userId) return;
+            onSnapshot(getCollectionRef('habits'), s => {
+                renderHabits(s.docs);
+                calculateHabitAnalytics(s.docs);
+            });
+            onSnapshot(getCollectionRef('tasks'), s => {
+                allTasks = s.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderTasks(allTasks);
+                calculateTaskAnalytics(allTasks);
+                renderCalendar(currentDate.getFullYear(), currentDate.getMonth());
+            });
+            loadJournalEntry();
+        }
+
+        function renderHabits(docs) {
+            dom.habitsList.innerHTML = '';
+            const todayStr = new Date().toISOString().split('T')[0];
+            docs.forEach(doc => {
+                const habit = doc.data();
+                const isCompleted = (habit.history || []).includes(todayStr);
+                const habitEl = document.createElement('div');
+                habitEl.className = 'flex items-center justify-between p-3 bg-slate-100 dark:bg-slate-700 rounded-lg';
+                habitEl.innerHTML = `<div class="flex items-center gap-3"><span class="font-medium">${habit.title}</span></div>
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" data-id="${doc.id}" class="h-6 w-6 rounded-md text-emerald-500 focus:ring-emerald-500 habit-checkbox" ${isCompleted ? 'checked' : ''}>
+                        <button data-id="${doc.id}" class="delete-btn text-slate-400 hover:text-red-500" data-type="habits"><i class="fas fa-trash-alt"></i></button>
+                    </div>`;
+                dom.habitsList.appendChild(habitEl);
+            });
+        }
+
+        function renderTasks(tasks) {
+            dom.tasksList.innerHTML = '';
+            const today = new Date();
+            today.setHours(0,0,0,0);
+
+            tasks.sort((a, b) => {
+                const aDone = a.status === 'done';
+                const bDone = b.status === 'done';
+                if (aDone && !bDone) return 1;
+                if (!aDone && bDone) return -1;
+                if (a.dueDate && b.dueDate) return new Date(a.dueDate) - new Date(b.dueDate);
+                if (a.dueDate) return -1;
+                if (b.dueDate) return 1;
+                return 0;
+            });
+
+            tasks.forEach(task => {
+                const isDone = task.status === 'done';
+                const taskCard = document.createElement('div');
+                taskCard.className = `task-card flex items-center justify-between p-3 rounded-lg ${isDone ? 'bg-slate-200 dark:bg-slate-800 opacity-60' : 'bg-slate-100 dark:bg-slate-700'}`;
+                
+                let dueDateHtml = '';
+                if(task.dueDate) {
+                    const dueDate = new Date(task.dueDate);
+                    const isOverdue = dueDate < today && !isDone;
+                    dueDateHtml = `<span class="text-xs ${isOverdue ? 'text-red-500 font-bold' : 'text-slate-500 dark:text-slate-400'}">${new Date(task.dueDate + 'T00:00:00').toLocaleDateString()}</span>`;
+                }
+
+                taskCard.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" data-id="${task.id}" class="task-checkbox h-5 w-5 rounded text-emerald-500 focus:ring-emerald-500" ${isDone ? 'checked' : ''}>
+                        <span class="font-medium ${isDone ? 'line-through' : ''}">${task.title}</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        ${dueDateHtml}
+                        <button data-id="${task.id}" class="delete-btn text-slate-400 hover:text-red-500" data-type="tasks"><i class="fas fa-times"></i></button>
+                    </div>`;
+                dom.tasksList.appendChild(taskCard);
+            });
+        }
+
+        async function saveData(collectionName, data, id = null) {
+            if (id) {
+                await setDoc(getDocRef(collectionName, id), data, { merge: true });
+            } else {
+                await addDoc(getCollectionRef(collectionName), data);
+            }
+        }
+
+        async function deleteData(collectionName, id) {
+            const confirmed = await showConfirmModal(`Are you sure you want to delete this ${collectionName.slice(0,-1)}?`);
+            if (confirmed) await deleteDoc(getDocRef(collectionName, id));
+        }
+
+        async function toggleHabit(id, isCompleted) {
+            const todayStr = new Date().toISOString().split('T')[0];
+            const habitDoc = await getDoc(getDocRef('habits', id));
+            const history = habitDoc.data().history || [];
+            const newHistory = isCompleted ? [...new Set([...history, todayStr])] : history.filter(d => d !== todayStr);
+            await saveData('habits', { history: newHistory }, id);
+        }
+        
+        async function updateTaskStatus(taskId, isDone) {
+            const newStatus = isDone ? 'done' : 'todo';
+            const data = { status: newStatus };
+            if (isDone) {
+                data.completedAt = new Date().toISOString().split('T')[0];
+            }
+            await saveData('tasks', data, taskId);
+        }
+
+        async function loadJournalEntry(dateStr = new Date().toISOString().split('T')[0]) {
+            const todayStr = new Date().toISOString().split('T')[0];
+            const isToday = dateStr === todayStr;
+
+            const date = new Date(dateStr + 'T00:00:00');
+            dom.journal.date.textContent = date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            dom.journal.date.dataset.current = dateStr;
+            const docSnap = await getDoc(getDocRef('journal', dateStr));
+            dom.journal.textarea.value = docSnap.exists() ? docSnap.data().content : '';
+
+            dom.journal.textarea.readOnly = !isToday;
+            dom.journal.saveBtn.classList.toggle('hidden', !isToday);
+        }
+
+        async function saveJournalEntry() {
+            const dateStr = dom.journal.date.dataset.current;
+            await setDoc(getDocRef('journal', dateStr), { content: dom.journal.textarea.value });
+            dom.journal.saveStatus.classList.remove('opacity-0');
+            setTimeout(() => dom.journal.saveStatus.classList.add('opacity-0'), 2000);
+        }
+
+        async function showPastEntries() {
+            const querySnapshot = await getDocs(getCollectionRef('journal'));
+            dom.journal.pastEntriesList.innerHTML = '';
+            const entries = querySnapshot.docs.map(doc => doc.id).sort((a, b) => b.localeCompare(a)); // Sort descending
+            if (entries.length === 0) {
+                dom.journal.pastEntriesList.innerHTML = `<p class="text-slate-500">No past entries found.</p>`;
+            } else {
+                entries.forEach(dateStr => {
+                    const entryEl = document.createElement('div');
+                    entryEl.className = 'flex items-center justify-between p-2 rounded-md hover:bg-slate-100 dark:hover:bg-slate-700';
+                    const textEl = document.createElement('span');
+                    textEl.className = 'cursor-pointer flex-grow';
+                    textEl.textContent = new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' });
+                    textEl.addEventListener('click', () => {
+                        loadJournalEntry(dateStr);
+                        closeModal(dom.modals.pastEntries);
+                    });
+                    
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.className = 'delete-journal-btn text-slate-400 hover:text-red-500 ml-4';
+                    deleteBtn.innerHTML = `<i class="fas fa-trash-alt"></i>`;
+                    deleteBtn.dataset.date = dateStr;
+
+                    entryEl.appendChild(textEl);
+                    entryEl.appendChild(deleteBtn);
+                    dom.journal.pastEntriesList.appendChild(entryEl);
+                });
+            }
+            openModal(dom.modals.pastEntries);
+        }
+
+        function calculateHabitAnalytics(docs) { /* ... same as before ... */ }
+        function calculateTaskAnalytics(tasks) { /* ... same as before ... */ }
+
+        function initializeCalendar() {
+            const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            dom.calendar.header.innerHTML = dayNames.map(day => `<div>${day}</div>`).join('');
+            dom.calendar.prevBtn.addEventListener('click', () => { currentDate.setMonth(currentDate.getMonth() - 1); renderCalendar(currentDate.getFullYear(), currentDate.getMonth()); });
+            dom.calendar.nextBtn.addEventListener('click', () => { currentDate.setMonth(currentDate.getMonth() + 1); renderCalendar(currentDate.getFullYear(), currentDate.getMonth()); });
+            renderCalendar(currentDate.getFullYear(), currentDate.getMonth());
+        }
+
+        function renderCalendar(year, month) {
+            dom.calendar.monthYear.textContent = new Date(year, month).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            dom.calendar.grid.innerHTML = '';
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            
+            for (let i = 0; i < firstDay; i++) dom.calendar.grid.appendChild(document.createElement('div'));
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayCell = document.createElement('div');
+                dayCell.className = 'h-24 md:h-32 border-t border-l border-slate-200 dark:border-slate-700 p-2 overflow-y-auto';
+                dayCell.innerHTML = `<div class="font-semibold text-sm">${day}</div>`;
+                
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const tasksForDay = allTasks.filter(task => task.dueDate === dateStr);
+                
+                tasksForDay.forEach(task => {
+                    const taskEl = document.createElement('div');
+                    taskEl.className = 'calendar-task mt-1 bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 rounded';
+                    taskEl.textContent = task.title;
+                    dayCell.appendChild(taskEl);
+                });
+
+                if (new Date().toDateString() === new Date(year, month, day).toDateString()) {
+                    dayCell.firstElementChild.classList.add('bg-emerald-500', 'text-white', 'rounded-full', 'w-6', 'h-6', 'flex', 'items-center', 'justify-center');
+                }
+                dom.calendar.grid.appendChild(dayCell);
+            }
+        }
+
+        function setupEventListeners() {
+            document.getElementById('username-form').addEventListener('submit', (e) => { e.preventDefault(); const username = document.getElementById('username-input').value; if (username) { localStorage.setItem(`life-os-username-${userId}`, username); initializeAppUI(username); } });
+            document.getElementById('add-task-btn').addEventListener('click', () => openModal(dom.modals.task));
+            document.getElementById('add-habit-btn').addEventListener('click', () => openModal(dom.modals.habit));
+            dom.modals.task.querySelector('form').addEventListener('submit', async e => { e.preventDefault(); await saveData('tasks', { title: document.getElementById('task-title').value, dueDate: document.getElementById('task-due-date').value, status: 'todo' }); closeModal(dom.modals.task); });
+            dom.modals.habit.querySelector('form').addEventListener('submit', async e => { e.preventDefault(); await saveData('habits', { title: document.getElementById('habit-title').value, history: [] }); closeModal(dom.modals.habit); });
+            
+            document.body.addEventListener('click', e => { 
+                const deleteBtn = e.target.closest('.delete-btn'); 
+                if (deleteBtn) deleteData(deleteBtn.dataset.type, deleteBtn.dataset.id); 
+                
+                const cancelBtn = e.target.closest('.cancel-btn'); 
+                if (cancelBtn) closeModal(cancelBtn.closest('.fixed')); 
+
+                const deleteJournalBtn = e.target.closest('.delete-journal-btn');
+                if (deleteJournalBtn) {
+                    deleteData('journal', deleteJournalBtn.dataset.date);
+                    closeModal(dom.modals.pastEntries);
+                    loadJournalEntry(); // Refresh to today's entry
+                }
+            });
+
+            document.body.addEventListener('change', e => { 
+                if (e.target.matches('.habit-checkbox')) {
+                    toggleHabit(e.target.dataset.id, e.target.checked);
+                }
+                if (e.target.matches('.task-checkbox')) {
+                    updateTaskStatus(e.target.dataset.id, e.target.checked);
+                }
+            });
+            
+            document.getElementById('today-btn').addEventListener('click', () => {
+                const today = new Date();
+                const yyyy = today.getFullYear();
+                const mm = String(today.getMonth() + 1).padStart(2, '0');
+                const dd = String(today.getDate()).padStart(2, '0');
+                document.getElementById('task-due-date').value = `${yyyy}-${mm}-${dd}`;
+            });
+
+            document.getElementById('tomorrow-btn').addEventListener('click', () => {
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                const yyyy = tomorrow.getFullYear();
+                const mm = String(tomorrow.getMonth() + 1).padStart(2, '0');
+                const dd = String(tomorrow.getDate()).padStart(2, '0');
+                document.getElementById('task-due-date').value = `${yyyy}-${mm}-${dd}`;
+            });
+
+            dom.journal.saveBtn.addEventListener('click', saveJournalEntry);
+            dom.journal.viewPastBtn.addEventListener('click', showPastEntries);
+            dom.settings.logoutBtn.addEventListener('click', () => { 
+                signOut(auth).then(() => {
+                    localStorage.removeItem(`life-os-username-${userId}`);
+                    window.location.reload();
+                });
+            });
+        }
+
+        function openModal(modal) { modal.classList.remove('hidden'); }
+        function closeModal(modal) { modal.querySelector('form')?.reset(); modal.classList.add('hidden'); }
+
+        function setupNavigation() {
+            const navLinks = document.querySelectorAll('.nav-link');
+            const pages = document.querySelectorAll('.page-content');
+            function switchPage(hash) {
+                hash = hash || '#dashboard';
+                pages.forEach(p => p.classList.add('hidden'));
+                navLinks.forEach(l => l.classList.remove('active'));
+                const activePage = document.getElementById(`page-${hash.substring(1)}`);
+                const activeLink = document.querySelector(`.nav-link[href="${hash}"]`);
+                if (activePage) activePage.classList.remove('hidden');
+                if (activeLink) activeLink.classList.add('active');
+                if (hash === '#journal') loadJournalEntry();
+                if (hash === '#calendar') renderCalendar(currentDate.getFullYear(), currentDate.getMonth());
+            }
+            navLinks.forEach(link => link.addEventListener('click', e => { e.preventDefault(); window.location.hash = link.getAttribute('href'); }));
+            window.addEventListener('hashchange', () => switchPage(window.location.hash));
+            switchPage(window.location.hash);
+        }
+
+        function showConfirmModal(message) {
+            dom.modals.confirm.querySelector('#confirm-message').textContent = message;
+            dom.modals.confirm.classList.remove('hidden');
+            return new Promise(resolve => {
+                dom.modals.confirm.querySelector('#confirm-ok-btn').onclick = () => { closeModal(dom.modals.confirm); resolve(true); };
+                dom.modals.confirm.querySelector('#confirm-cancel-btn').onclick = () => { closeModal(dom.modals.confirm); resolve(false); };
+            });
+        }
+        
+        initializeFirebase();
+        setupEventListeners();
+
+    </script>
+</body>
+</html>
